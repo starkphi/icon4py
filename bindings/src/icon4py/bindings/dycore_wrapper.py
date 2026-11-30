@@ -618,7 +618,8 @@ def solve_nh_substeps_run(  # noqa: PLR0917 [too-many-positional-arguments]
     its own nnow/nnew `ndyn_substeps_var - 1` times to find the result where it is left.
 
     IAU (`is_iau_mode`, ICON's `init_mode = MODE_IAU`): ICON passes the time it computes the
-    substep times from, `(now - experiment start) - time shift` (mo_nh_stepping.f90:3201-3204),
+    substep times from, `(now - experiment start) - time shift` (`perform_dyn_substepping`,
+    mo_nh_stepping.f90:3193-3196 in icon-2026.04-dwd-1.0),
     the IAU window (halved in the first cycle of `iterate_iau`) and `type_iau_wgt`. Only the
     top-hat window (`type_iau_wgt = 1`) is supported; the others raise, use the per-call path
     (`icon4py_substep_loop = .FALSE.`) for them. The weights are then those ICON's
