@@ -74,7 +74,7 @@ type VpInOut[T] = Annotated[T, Boundary(IconKind.VP, Intent.INOUT)]
 
 _FLOAT_KINDS: Final = (ts.ScalarKind.FLOAT32, ts.ScalarKind.FLOAT64)
 
-_NUMPY_DTYPE: Final = {
+_NUMPY_DTYPE: Final[dict[ts.ScalarKind, np.dtype]] = {
     ts.ScalarKind.BOOL: np.dtype(np.bool_),
     ts.ScalarKind.INT32: np.dtype(np.int32),
     ts.ScalarKind.INT64: np.dtype(np.int64),
@@ -169,18 +169,22 @@ def field_annotation_descriptor_hook(annotation: Any) -> py2fgen.ParamDescriptor
     base, boundary = _split_boundary(annotation)
     maybe_gt4py_type = _get_gt4py_type(base)
     if maybe_gt4py_type is None:
-        if boundary is not None: #TODO(pstark): Could also be an assert in the future. Performance might benefit. Keep for now.
+        if (
+            boundary is not None
+        ):  # TODO(pstark): Could also be an assert in the future. Performance might benefit. Keep for now.
             raise TypeError(f"ICON boundary marker on non-GT4Py type {annotation}.")
         return None
 
     gt4py_type, is_optional = maybe_gt4py_type
-    dims, dtype = _parse_type_spec(gt4py_type) #TODO(pstark): not sure this still makes sense if we overwrite dtype by what ICON brings
+    dims, dtype = _parse_type_spec(
+        gt4py_type
+    )  # TODO(pstark): not sure this still makes sense if we overwrite dtype by what ICON brings
     if not dims:
         if boundary is not None:
             raise TypeError(
                 f"ICON boundary marker on scalar {annotation}; scalars cross by value as REAL(wp)."
             )
-        if dtype is ts.ScalarKind.FLOAT32: #TODO(pstark): simplified this
+        if dtype is ts.ScalarKind.FLOAT32:  # TODO(pstark): simplified this
             raise TypeError(
                 f"Float scalar {annotation} would cross as {dtype}, but ICON passes REAL(wp) "
                 "scalars, which are always double unless ICON is built in single: annotate it "
@@ -197,7 +201,9 @@ def field_annotation_descriptor_hook(annotation: Any) -> py2fgen.ParamDescriptor
             raise TypeError(
                 f"Float field {annotation} needs its ICON kind: annotate it `Wp[...]` or `Vp[...]`."
             )
-        dtype = icon_scalar_kind(boundary.kind) #TODO(pstark): I don't like that this overwrites an existing variable name.
+        dtype = icon_scalar_kind(
+            boundary.kind
+        )  # TODO(pstark): I don't like that this overwrites an existing variable name.
     elif boundary is not None:
         raise TypeError(f"ICON boundary marker on non-float field {annotation}.")
     return py2fgen.ArrayParamDescriptor(
@@ -268,7 +274,7 @@ def _as_field(
     granule never writes also come back rounded to `dtype`.
     """
 
-    #TODO(pstark): In general we should not have too extensive comment blocks if it's not necessary. Clean up in the end.
+    # TODO(pstark): In general we should not have too extensive comment blocks if it's not necessary. Clean up in the end.
     # maxsize=2 covers double-buffered arguments (the nnow/nnew swap); anything larger lets
     # buffers pile up when ICON passes a freshly allocated array on every call.
     # The dtype checks below run only on a cache miss. That is sound only because each
@@ -304,6 +310,7 @@ def _as_field(
     def impl(array_info: py2fgen.ArrayInfo, *, ffi: cffi.FFI) -> gtx.Field | None:
         field, fortran = cached(array_info, ffi)
         if fortran is not None:
+            assert field is not None  # ICON passed an array, so there is a field
             _copy(field.ndarray, fortran)
             if array_info[2]:
                 if config.COPY_SYNC_PER_CALL:
@@ -315,7 +322,9 @@ def _as_field(
 
     if intent is Intent.INOUT:
 
-        def writeback(array_info: py2fgen.ArrayInfo, field: gtx.Field | None, *, ffi: cffi.FFI):
+        def writeback(
+            array_info: py2fgen.ArrayInfo, field: gtx.Field | None, *, ffi: cffi.FFI
+        ) -> None:
             if field is None:
                 return
             _, fortran = cached(array_info, ffi)

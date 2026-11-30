@@ -1196,7 +1196,11 @@ def _multi_step_arrays(sp, icon_grid, linit: bool) -> dict[str, np.ndarray]:
     """Host copies of the arguments of one dynamics step, as `test_granule_solve_nonhydro_multi_step_regional` builds them."""
     zeros_c = lambda: data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim).ndarray  # noqa: E731
     zeros_e = lambda: data_alloc.zero_field(icon_grid, dims.EdgeDim, dims.KDim).ndarray  # noqa: E731
-    w_adv = (sp.ddt_w_adv_pc(0), sp.ddt_w_adv_pc(1)) if linit else (sp.ddt_w_adv_pc(1), sp.ddt_w_adv_pc(0))
+    w_adv = (
+        (sp.ddt_w_adv_pc(0), sp.ddt_w_adv_pc(1))
+        if linit
+        else (sp.ddt_w_adv_pc(1), sp.ddt_w_adv_pc(0))
+    )
     arrays = {
         "vn_traj": sp.vn_traj().ndarray,
         "vol_flx_ic": zeros_c(),
@@ -1242,7 +1246,9 @@ def _array_infos(arrays: dict[str, np.ndarray]) -> dict:
     return {name: test_utils.array_to_array_info(array) for name, array in arrays.items()}
 
 
-def _run_per_call(ffi, args: dict, *, ndyn_substeps: int, at_initial_timestep: bool, **scalars) -> None:
+def _run_per_call(
+    ffi, args: dict, *, ndyn_substeps: int, at_initial_timestep: bool, **scalars
+) -> None:
     """ICON's substep loop around `solve_nh_run`, swapping as the multi-step test does."""
     a = dict(args)
     for i_substep in range(1, ndyn_substeps + 1):
@@ -1265,7 +1271,9 @@ def _run_per_call(ffi, args: dict, *, ndyn_substeps: int, at_initial_timestep: b
             a[f"{name}_now"], a[f"{name}_new"] = a[f"{name}_new"], a[f"{name}_now"]
 
 
-def _run_substeps(ffi, args: dict, *, ndyn_substeps: int, at_initial_timestep: bool, **scalars) -> None:
+def _run_substeps(
+    ffi, args: dict, *, ndyn_substeps: int, at_initial_timestep: bool, **scalars
+) -> None:
     """One `solve_nh_substeps_run` call, given the arrays ICON passes for its first substep."""
     a = dict(args)
     if not at_initial_timestep:
@@ -1324,7 +1332,9 @@ def test_solve_nh_substeps_run_equals_per_call(  # noqa: PLR0917 [too-many-posit
     ffi = cffi.FFI()
     per_call = _array_infos(_multi_step_arrays(sp, icon_grid, linit))
     loop = _array_infos(_multi_step_arrays(sp, icon_grid, linit))
-    kwargs = dict(ndyn_substeps=ndyn_substeps, at_initial_timestep=at_initial_timestep, **_step_scalars(sp))
+    kwargs = dict(
+        ndyn_substeps=ndyn_substeps, at_initial_timestep=at_initial_timestep, **_step_scalars(sp)
+    )
 
     _run_per_call(ffi, per_call, **kwargs)
     _run_substeps(ffi, loop, **kwargs)
@@ -1375,7 +1385,11 @@ def test_granule_solve_nh_substeps_run_regional(  # noqa: PLR0917 [too-many-posi
     args = _array_infos(_multi_step_arrays(sp, icon_grid, linit))
 
     _run_substeps(
-        ffi, args, ndyn_substeps=ndyn_substeps, at_initial_timestep=at_initial_timestep, **_step_scalars(sp)
+        ffi,
+        args,
+        ndyn_substeps=ndyn_substeps,
+        at_initial_timestep=at_initial_timestep,
+        **_step_scalars(sp),
     )
 
     # the last substep writes the *_new arrays it was given for an odd number of substeps, *_now for an even one

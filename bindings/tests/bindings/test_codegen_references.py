@@ -65,6 +65,7 @@ def test_references(icon_precision):
         env={**os.environ, "ICON4PY_BINDINGS_ICON_PRECISION": icon_precision},
         capture_output=True,
         text=True,
+        check=False,
     )
     assert result.returncode == 0, result.stderr
 

@@ -143,9 +143,11 @@ class _DecoratedFunction:
         self._mapping = get_param_mappings(
             type_hints, self.annotation_mapping_hook, self.param_descriptors
         )
+        # `writeback` is a function attribute (py2fgen's writeback protocol), not part of the type
+        mappings: Mapping[str, Any] = self._mapping
         self._writeback = {
             name: mapping.writeback
-            for name, mapping in self._mapping.items()
+            for name, mapping in mappings.items()
             if hasattr(mapping, "writeback")
         }
 

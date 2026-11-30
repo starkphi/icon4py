@@ -79,7 +79,9 @@ type OptionalInt32Array2D = Annotated[
 ]
 
 
-def _icon_array(rank: int, kind: icon4py_export.IconKind, is_optional: bool):
+def _icon_array(
+    rank: int, kind: icon4py_export.IconKind, is_optional: bool
+) -> py2fgen.ArrayParamDescriptor:
     return py2fgen.ArrayParamDescriptor(
         rank=rank,
         dtype=icon4py_export.icon_scalar_kind(kind),

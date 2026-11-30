@@ -189,13 +189,9 @@ def test_icon_double_interface_is_all_double(icon4py_precision):
 @pytest.mark.parametrize("icon4py_precision", ["double", "single"])
 def test_icon_single_interface_is_all_single(icon4py_precision):
     env = {"ICON4PY_FLOAT_PRECISION": icon4py_precision}
-    double_floats = _arguments_of_dtype(
-        "FLOAT64", ICON4PY_BINDINGS_ICON_PRECISION="double", **env
-    )
+    double_floats = _arguments_of_dtype("FLOAT64", ICON4PY_BINDINGS_ICON_PRECISION="double", **env)
     single_floats = _float32_arguments(ICON4PY_BINDINGS_ICON_PRECISION="single", **env)
-    single_doubles = _arguments_of_dtype(
-        "FLOAT64", ICON4PY_BINDINGS_ICON_PRECISION="single", **env
-    )
+    single_doubles = _arguments_of_dtype("FLOAT64", ICON4PY_BINDINGS_ICON_PRECISION="single", **env)
 
     # scalars included: ICON passes them as REAL(wp)
     assert {"dtime", "mean_cell_area", "nudge_max_coeff"} <= set().union(*double_floats.values())
@@ -471,7 +467,9 @@ def test_device_copies_round_trip_with_either_sync(monkeypatch, transposed, sync
     monkeypatch.setattr(config, "COPY_SYNC_PER_CALL", sync_per_call)
     ffi = cffi.FFI()
     hooks = icon4py_export.export(lambda: None).call_hooks
-    mapper = _mapper_for(icon4py_export.WpInOut[gtx.Field[gtx.Dims[SomeDim, SomeLevelDim], gtx.float32]])
+    mapper = _mapper_for(
+        icon4py_export.WpInOut[gtx.Field[gtx.Dims[SomeDim, SomeLevelDim], gtx.float32]]
+    )
     values = np.arange(1, 1 + 2000 * 65).reshape(2000, 65) / 3  # not float32-exact
     fortran_array = cp.asfortranarray(cp.asarray(values))
     array_info = test_utils.array_to_array_info(fortran_array, ffi=ffi)
