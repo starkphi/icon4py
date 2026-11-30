@@ -10,10 +10,10 @@
 Weights of the incremental analysis update (IAU) for the dynamical core, top-hat window only.
 
 Port of `compute_iau_wgt` with `iau_top_hat` from ICON's `src/atm_dyn_iconam/mo_iau.f90`
-(lines 332-389 and 399-413). ICON's other windows, sin² and sin (`type_iau_wgt` 2 and 3), are
-not ported: MeteoSwiss runs the top-hat window, and callers reject the others. The weight
-accumulated for tracer advection (`iau_wgt_adv`) is not ported: it belongs to the caller that
-runs advection.
+(lines 332-389 and 399-413; ICON line numbers in this module refer to icon-2026.04-dwd-1.0).
+ICON's other windows, sin² and sin (`type_iau_wgt` 2 and 3), are not ported: MeteoSwiss runs
+the top-hat window, and callers reject the others. The weight accumulated for tracer advection
+(`iau_wgt_adv`) is not ported: it belongs to the caller that runs advection.
 """
 
 from __future__ import annotations
@@ -69,10 +69,10 @@ def compute_iau_weights_for_substeps(
 
     `time_at_end_of_step` is the IAU time at the end of the time step (ICON: time since the
     experiment start minus the time shift), `dtime` the substep length. Each substep is
-    evaluated at its midpoint, as ICON's substep loop does (mo_nh_stepping.f90:3202-3204,
-    `(nstep - ndyn_substeps - 0.5) * dt_dyn` for nstep = 1..ndyn_substeps). In ICON's first
-    IAU iteration (`iau_iter == 1`) the window is half as long (mo_nh_stepping.f90:3206): pass
-    `window / 2` then.
+    evaluated at its midpoint, as ICON's substep loop in `perform_dyn_substepping` does
+    (mo_nh_stepping.f90:3193-3196, `(nstep - ndyn_substeps - 0.5) * dt_dyn` for
+    nstep = 1..ndyn_substeps). In ICON's first IAU iteration (`iau_iter == 1`) the window is
+    half as long (mo_nh_stepping.f90:3197-3198): pass `window / 2` then.
     """
     return [
         compute_iau_weight(
