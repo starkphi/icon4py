@@ -166,6 +166,8 @@ def setup_program(
             allocator=backend,
             offset_provider=offset_provider,
             symbolic_domain_sizes={**horizontal_sizes, **vertical_sizes},
+            static_params=frozenset(variants)
+            | {k for k, v in constant_args.items() if gtx.is_scalar_type(v)},
         )
         return functools.partial(
             wrapper,
