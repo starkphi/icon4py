@@ -92,8 +92,9 @@ def _make_shadow_runner(  # noqa: PLR0915 [too-many-statements]  # debug aid, ke
 
     from icon4py.model.common import model_options
 
-    # The structured wrapper builds its toolchain with cached_translation=False, so the reference build cannot be handed
-    # the structured C++ from the translation cache (that was a problem with the factory-boy backends before the merge).
+    # The structured wrapper switches the upstream translation cache off and uses its own (gt4py cartesian_interceptor
+    # `_structured_translation_cache`, keyed on sds + the GT4PY_*/USE_STRUCTURED* env + source hash), so the reference
+    # build cannot be handed the structured C++ (that was a problem with the factory-boy backends before the merge).
     unstructured = operator.with_backend(model_options.customize_backend(operator, backend))
     tol = float(os.environ.get("STRUCTURED_SHADOW_RTOL", "1e-10"))
     counter = {"n": 0}
