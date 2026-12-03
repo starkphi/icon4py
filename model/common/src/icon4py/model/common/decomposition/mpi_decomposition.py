@@ -227,6 +227,8 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
         self._patterns = {dim: self._create_pattern(dim) for dim in dims.horizontal_dims()}
         log.info(f"patterns for dimensions {self._patterns.keys()} initialized ")
         self._comm = make_communication_object(self._context)
+        # GHEX builds that report it exchange float64 and float32 fields in one call
+        self._has_mixed_dtype_exchange = ghex.__config__.get("mixed_dtype_exchange", False)
 
         self._applied_patterns_cache: dict = {}
 
@@ -330,13 +332,30 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
 
         applied_patterns = [self._get_applied_pattern(dim, f) for f in fields]
         # GHEX's Python binding takes one value type per call: one exchange per dtype, all but the
-        # last finished here (one exchange in flight per communication object).
+        # last finished here (one exchange in flight per communication object). GHEX builds with
+        # the double+float overload do a float64+float32 exchange in one call instead.
         patterns_by_dtype: dict[np.dtype, list[Any]] = {}
         for f, pattern in zip(fields, applied_patterns, strict=True):
             dtype = f.ndarray.dtype if isinstance(f, gtx.Field) else f.dtype
             patterns_by_dtype.setdefault(dtype, []).append(pattern)
         *earlier_groups, last_group = patterns_by_dtype.values()
-        if not ghex.__config__["gpu"]:
+        one_mixed_exchange = self._has_mixed_dtype_exchange and patterns_by_dtype.keys() == {
+            np.dtype(np.float64),
+            np.dtype(np.float32),
+        }
+        if one_mixed_exchange:
+            patterns_double = patterns_by_dtype[np.dtype(np.float64)]
+            patterns_float = patterns_by_dtype[np.dtype(np.float32)]
+            if not ghex.__config__["gpu"]:
+                handle = self._comm.exchange(
+                    patterns_double=patterns_double, patterns_float=patterns_float
+                )
+            else:
+                assert stream is not None
+                handle = self._comm.schedule_exchange(
+                    stream=stream, patterns_double=patterns_double, patterns_float=patterns_float
+                )
+        elif not ghex.__config__["gpu"]:
             # No GPU support fall back to the regular exchange function.
             for patterns in earlier_groups:
                 self._comm.exchange(patterns).wait()
@@ -351,7 +370,7 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
             )
         log.debug(
             f"exchange for {len(fields)} fields of dimension ='{dim.value}' initiated "
-            f"({len(patterns_by_dtype)} GHEX exchange(s))."
+            f"({1 if one_mixed_exchange else len(patterns_by_dtype)} GHEX exchange(s))."
         )
         return MultiNodeResult(handle, applied_patterns)
 
